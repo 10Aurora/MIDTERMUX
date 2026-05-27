@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Markly — Student Grade Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161922;
+      --card: #1e2230;
+      --border: #2a2f40;
+      --accent: #6ee7b7;
+      --accent2: #f59e0b;
+      --accent3: #f87171;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 10% 0%, rgba(110,231,183,.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(245,158,11,.06) 0%, transparent 60%);
+    }
+
+    /* ── HEADER ── */
+    header {
+      max-width: 860px;
+      margin: 0 auto 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), #34d399);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 22px;
+    }
+    .logo h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
+    .logo span { color: var(--accent); }
+    .subtitle { font-size: .8rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+    /* ── MAIN GRID ── */
+    .layout {
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+    }
+    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .card-title {
+      font-size: .7rem;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    /* ── STUDENT INFO ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 480px) { .info-grid { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: .75rem; color: var(--muted); margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: .9rem;
+      padding: 10px 13px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select option { background: var(--card); }
+
+    /* ── SUBJECTS TABLE ── */
+    .table-head, .subject-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+    .table-head {
+      font-size: .68rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+    #subjectList { display: flex; flex-direction: column; gap: 8px; }
+
+    .subject-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px;
+      transition: border-color .2s;
+      animation: slideIn .25s ease;
+    }
+    .subject-row:hover { border-color: var(--accent); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .subject-row input { background: transparent; border: none; padding: 4px 6px; font-size: .88rem; }
+    .subject-row input:focus { background: var(--card); border: 1px solid var(--accent); border-radius: 6px; }
+
+    .grade-badge {
+      display: inline-block;
+      font-size: .72rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 20px;
+      text-align: center;
+    }
+
+    .btn-del {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1rem;
+      display: grid; place-items: center;
+      width: 32px; height: 32px;
+      border-radius: 7px;
+      transition: background .2s, color .2s;
+    }
+    .btn-del:hover { background: rgba(248,113,113,.15); color: var(--accent3); }
+
+    /* ── BUTTONS ── */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: .85rem;
+      border: none; cursor: pointer;
+      border-radius: 9px;
+      padding: 10px 18px;
+      transition: filter .2s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #0d0f14; }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger { background: rgba(248,113,113,.1); color: var(--accent3); border: 1px solid rgba(248,113,113,.2); }
+    .btn-danger:hover { background: rgba(248,113,113,.2); }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel { display: flex; flex-direction: column; gap: 20px; }
+
+    /* GWA RING */
+    .gwa-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .ring-wrap { position: relative; display: inline-block; margin-bottom: 12px; }
+    .ring-svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface); stroke-width: 10; }
+    .ring-fg { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.4,0,.2,1), stroke .4s; }
+    .ring-text {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .ring-gwa { font-size: 1.9rem; font-weight: 800; line-height: 1; }
+    .ring-label { font-size: .65rem; font-family: 'DM Mono', monospace; color: var(--muted); letter-spacing: 1.5px; margin-top: 2px; }
+    .gwa-letter { font-size: 2rem; font-weight: 800; margin-bottom: 4px; }
+    .gwa-remark { font-size: .78rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.3rem; font-weight: 700; }
+    .stat-lbl { font-size: .65rem; font-family: 'DM Mono', monospace; color: var(--muted); margin-top: 3px; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* GRADING SCALE */
+    .scale-list { display: flex; flex-direction: column; gap: 6px; }
+    .scale-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: .8rem;
+      padding: 6px 10px;
+      border-radius: 7px;
+      transition: background .2s;
+    }
+    .scale-row.active { background: rgba(110,231,183,.1); }
+    .scale-range { font-family: 'DM Mono', monospace; color: var(--muted); font-size: .72rem; }
+
+    /* RESULT PANEL */
+    #resultPanel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-top: 16px;
+      animation: fadeUp .3s ease;
+    }
+    #resultPanel.show { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .result-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+      font-size: .88rem;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-subject { color: var(--muted); }
+
+    /* TOAST */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: var(--accent); color: #0d0f14;
+      font-family: 'DM Mono', monospace; font-size: .8rem;
+      padding: 10px 22px; border-radius: 30px;
+      transition: transform .3s ease;
+      z-index: 999; pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* PRINT */
+    @media print {
+      body { background: #fff; color: #000; padding: 20px; }
+      .btn-row, .btn-del, header .subtitle { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎓</div>
+    <div>
+      <h1>Mark<span>ly</span></h1>
+      <div class="subtitle">// student grade calculator</div>
+    </div>
+  </div>
+  <div style="font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);text-align:right;">
+    <span id="liveTime"></span><br>May 26, 2026
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT COLUMN -->
+  <div>
+    <!-- Student Info -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">// Student Information</div>
+      <div class="info-grid">
+        <div>
+          <label>Student Name</label>
+          <input type="text" id="studentName" placeholder="e.g. Juan dela Cruz" />
+        </div>
+        <div>
+          <label>Student ID</label>
+          <input type="text" id="studentId" placeholder="e.g. 2024-00123" />
+        </div>
+        <div>
+          <label>Course / Program</label>
+          <input type="text" id="course" placeholder="e.g. BSIT" />
+        </div>
+        <div>
+          <label>Grading System</label>
+          <select id="gradingSystem" onchange="recalculate()">
+            <option value="percentage">Percentage (0–100)</option>
+            <option value="gpa">GPA Scale (0.0–4.0)</option>
+            <option value="5pt">5-Point Scale (1.0–5.0)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Subjects -->
+      <div class="card-title">// Subjects & Grades</div>
+      <div class="table-head">
+        <span>Subject</span><span>Units</span><span>Grade</span><span></span>
+      </div>
+      <div id="subjectList"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addSubject()">+ Add Subject</button>
+        <button class="btn btn-secondary" onclick="calculate()">⟳ Calculate</button>
+        <button class="btn btn-secondary" onclick="exportReport()">↓ Export</button>
+        <button class="btn btn-danger" onclick="clearAll()">✕ Clear All</button>
+      </div>
+
+      <!-- Detailed result -->
+      <div id="resultPanel">
+        <div class="card-title">// Grade Report</div>
+        <div id="resultRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-panel">
+
+    <!-- GWA Card -->
+    <div class="gwa-card">
+      <div class="card-title">// General Weighted Average</div>
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="40"/>
+          <circle class="ring-fg" id="ringFg" cx="50" cy="50" r="40"
+            stroke-dasharray="251.2" stroke-dashoffset="251.2" stroke="var(--accent)"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-gwa" id="gwaDisplay">—</div>
+          <div class="ring-label">GWA</div>
+        </div>
+      </div>
+      <div class="gwa-letter" id="gradeLetter">—</div>
+      <div class="gwa-remark" id="gradeRemark">Add subjects to begin</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <div class="card-title">// Summary</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statSubjects">0</div>
+          <div class="stat-lbl">Subjects</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statUnits">0</div>
+          <div class="stat-lbl">Total Units</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statHighest" style="color:var(--accent)">—</div>
+          <div class="stat-lbl">Highest</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statLowest" style="color:var(--accent3)">—</div>
+          <div class="stat-lbl">Lowest</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grading Scale -->
+    <div class="card">
+      <div class="card-title">// Grading Scale</div>
+      <div class="scale-list" id="scaleList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast">Copied to clipboard!</div>
+
+<script>
+  // ── DATA ──────────────────────────────────────────────────────
+  let subjects = [];
+  let idCounter = 0;
+
+  const SCALES = {
+    percentage: [
+      { letter:'A+', min:97, max:100, color:'#6ee7b7', remark:'Excellent' },
+      { letter:'A',  min:93, max:96,  color:'#6ee7b7', remark:'Excellent' },
+      { letter:'A-', min:90, max:92,  color:'#34d399', remark:'Excellent' },
+      { letter:'B+', min:87, max:89,  color:'#f59e0b', remark:'Very Good' },
+      { letter:'B',  min:83, max:86,  color:'#f59e0b', remark:'Good' },
+      { letter:'B-', min:80, max:82,  color:'#f59e0b', remark:'Good' },
+      { letter:'C+', min:77, max:79,  color:'#fb923c', remark:'Average' },
+      { letter:'C',  min:73, max:76,  color:'#fb923c', remark:'Average' },
+      { letter:'C-', min:70, max:72,  color:'#fb923c', remark:'Below Average' },
+      { letter:'D',  min:60, max:69,  color:'#f87171', remark:'Poor' },
+      { letter:'F',  min:0,  max:59,  color:'#ef4444', remark:'Failing' },
+    ],
+    gpa: [
+      { letter:'A',  min:3.7, max:4.0, color:'#6ee7b7', remark:'Excellent' },
+      { letter:'A-', min:3.3, max:3.69,color:'#34d399', remark:'Excellent' },
+      { letter:'B+', min:3.0, max:3.29,color:'#f59e0b', remark:'Very Good' },
+      { letter:'B',  min:2.7, max:2.99,color:'#f59e0b', remark:'Good' },
+      { letter:'B-', min:2.3, max:2.69,color:'#f59e0b', remark:'Good' },
+      { letter:'C+', min:2.0, max:2.29,color:'#fb923c', remark:'Average' },
+      { letter:'C',  min:1.7, max:1.99,color:'#fb923c', remark:'Average' },
+      { letter:'C-', min:1.3, max:1.69,color:'#fb923c', remark:'Below Average' },
+      { letter:'D',  min:1.0, max:1.29,color:'#f87171', remark:'Poor' },
+      { letter:'F',  min:0,   max:0.99,color:'#ef4444', remark:'Failing' },
+    ],
+    '5pt': [
+      { letter:'1.00', min:1.00, max:1.24, color:'#6ee7b7', remark:'Excellent' },
+      { letter:'1.25', min:1.25, max:1.49, color:'#6ee7b7', remark:'Excellent' },
+      { letter:'1.50', min:1.50, max:1.74, color:'#34d399', remark:'Very Good' },
+      { letter:'1.75', min:1.75, max:1.99, color:'#f59e0b', remark:'Good' },
+      { letter:'2.00', min:2.00, max:2.24, color:'#f59e0b', remark:'Good' },
+      { letter:'2.25', min:2.25, max:2.49, color:'#fb923c', remark:'Satisfactory' },
+      { letter:'2.50', min:2.50, max:2.74, color:'#fb923c', remark:'Average' },
+      { letter:'2.75', min:2.75, max:2.99, color:'#f87171', remark:'Below Average' },
+      { letter:'3.00', min:3.00, max:3.99, color:'#f87171', remark:'Conditional' },
+      { letter:'5.00', min:4.00, max:5.00, color:'#ef4444', remark:'Failing' },
+    ],
+  };
+
+  // ── INIT ──────────────────────────────────────────────────────
+  function init() {
+    // Default 5 subjects
+    const defaults = ['Mathematics & Quantitative Reasoning','English & Composition','Humanities & Art','Natural Sciences (Physics, Bio, Chem)','Social & Behavioral Sciences'];
+    defaults.forEach(name => addSubject(name));
+    renderScale();
+    liveClock();
+    setInterval(liveClock, 1000);
+  }
+
+  function liveClock() {
+    const now = new Date();
+    document.getElementById('liveTime').textContent =
+      now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  }
+
+  // ── ADD / REMOVE SUBJECT ──────────────────────────────────────
+  function addSubject(name = '') {
+    const id = ++idCounter;
+    subjects.push({ id, name, units: 3, grade: '' });
+    renderRows();
+    if (!name) {
+      // focus the new name input
+      setTimeout(() => {
+        const inputs = document.querySelectorAll('.sub-name');
+        inputs[inputs.length - 1]?.focus();
+      }, 50);
+    }
+  }
+
+  function removeSubject(id) {
+    subjects = subjects.filter(s => s.id !== id);
+    renderRows();
+    recalculate();
+  }
+
+  function renderRows() {
+    const list = document.getElementById('subjectList');
+    list.innerHTML = '';
+    subjects.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'subject-row';
+      row.innerHTML = `
+        <input class="sub-name" type="text" placeholder="Subject name"
+          value="${escHtml(s.name)}" onchange="updateSubject(${s.id},'name',this.value)" />
+        <input class="sub-units" type="number" min="1" max="6" step="1" placeholder="3"
+          value="${s.units}" onchange="updateSubject(${s.id},'units',this.value)" />
+        <input class="sub-grade" type="number" placeholder="Grade"
+          value="${s.grade}" onchange="updateSubject(${s.id},'grade',this.value)" oninput="liveUpdate(${s.id},this.value,this)" />
+        <button class="btn-del" onclick="removeSubject(${s.id})" title="Remove">✕</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function updateSubject(id, field, value) {
+    const s = subjects.find(x => x.id === id);
+    if (!s) return;
+    if (field === 'units') s.units = parseFloat(value) || 0;
+    else if (field === 'grade') s.grade = value;
+    else s[field] = value;
+    recalculate();
+  }
+
+  function liveUpdate(id, value, el) {
+    updateSubject(id, 'grade', value);
+    // color the input
+    const info = getGradeInfo(parseFloat(value));
+    el.style.color = info ? info.color : 'var(--text)';
+  }
+
+  // ── CALCULATE ─────────────────────────────────────────────────
+  function getGradeInfo(grade) {
+    if (isNaN(grade)) return null;
+    const system = document.getElementById('gradingSystem').value;
+    const scale = SCALES[system];
+    if (system === '5pt') {
+      // lower = better
+      return scale.find(s => grade >= s.min && grade <= s.max) || null;
+    }
+    return scale.find(s => grade >= s.min && grade <= s.max) || null;
+  }
+
+  function getGradeLetter(grade) {
+    const info = getGradeInfo(grade);
+    return info ? info.letter : '—';
+  }
+
+  function recalculate() {
+    const system = document.getElementById('gradingSystem').value;
+    const valid = subjects.filter(s => s.grade !== '' && !isNaN(parseFloat(s.grade)));
+
+    document.getElementById('statSubjects').textContent = subjects.length;
+    const totalU = subjects.reduce((a, s) => a + (parseFloat(s.units) || 0), 0);
+    document.getElementById('statUnits').textContent = totalU;
+
+    if (valid.length === 0) {
+      document.getElementById('gwaDisplay').textContent = '—';
+      document.getElementById('gradeLetter').textContent = '—';
+      document.getElementById('gradeRemark').textContent = 'Add subjects to begin';
+      document.getElementById('statHighest').textContent = '—';
+      document.getElementById('statLowest').textContent = '—';
+      setRing(0, 'var(--muted)');
+      return;
+    }
+
+    let totalPoints = 0, totalUnits = 0;
+    let grades = valid.map(s => parseFloat(s.grade));
+    valid.forEach(s => {
+      const g = parseFloat(s.grade);
+      const u = parseFloat(s.units) || 1;
+      totalPoints += g * u;
+      totalUnits += u;
+    });
+
+    const gwa = totalUnits ? totalPoints / totalUnits : 0;
+    const decimals = system === 'percentage' ? 2 : 2;
+    document.getElementById('gwaDisplay').textContent = gwa.toFixed(decimals);
+
+    const info = getGradeInfo(gwa);
+    const color = info ? info.color : 'var(--muted)';
+    document.getElementById('gradeLetter').style.color = color;
+    document.getElementById('gradeLetter').textContent = info ? info.letter : '—';
+    document.getElementById('gradeRemark').textContent = info ? info.remark : '—';
+
+    // Ring percentage
+    let ringPct;
+    if (system === 'percentage') ringPct = gwa / 100;
+    else if (system === 'gpa') ringPct = gwa / 4.0;
+    else ringPct = 1 - ((gwa - 1) / 4); // 5pt: 1.0 best, 5.0 worst
+    ringPct = Math.max(0, Math.min(1, ringPct));
+    setRing(ringPct, color);
+
+    // Highest / Lowest
+    if (system === '5pt') {
+      document.getElementById('statHighest').textContent = Math.min(...grades).toFixed(2);
+      document.getElementById('statLowest').textContent  = Math.max(...grades).toFixed(2);
+    } else {
+      document.getElementById('statHighest').textContent = Math.max(...grades).toFixed(1);
+      document.getElementById('statLowest').textContent  = Math.min(...grades).toFixed(1);
+    }
+
+    highlightScale(gwa);
+  }
+
+  function setRing(pct, color) {
+    const circ = 251.2;
+    const offset = circ - pct * circ;
+    const fg = document.getElementById('ringFg');
+    fg.style.strokeDashoffset = offset;
+    fg.style.stroke = color;
+  }
+
+  function calculate() {
+    recalculate();
+    renderDetailedReport();
+    document.getElementById('resultPanel').classList.add('show');
+    showToast('✓ Report calculated!');
+  }
+
+  function renderDetailedReport() {
+    const rows = document.getElementById('resultRows');
+    rows.innerHTML = '';
+    subjects.forEach(s => {
+      if (s.grade === '') return;
+      const g = parseFloat(s.grade);
+      const info = getGradeInfo(g);
+      const badge = info
+        ? `<span class="grade-badge" style="background:${info.color}22;color:${info.color}">${info.letter}</span>`
+        : '';
+      const div = document.createElement('div');
+      div.className = 'result-row';
+      div.innerHTML = `
+        <span class="result-subject">${escHtml(s.name || 'Unnamed')} <small style="color:var(--muted)">(${s.units} units)</small></span>
+        <span>${g.toFixed(2)} ${badge}</span>
+      `;
+      rows.appendChild(div);
+    });
+    // GWA row
+    const gwa = document.getElementById('gwaDisplay').textContent;
+    const letter = document.getElementById('gradeLetter').textContent;
+    const remark = document.getElementById('gradeRemark').textContent;
+    const div = document.createElement('div');
+    div.className = 'result-row';
+    div.style.fontWeight = '700';
+    div.style.paddingTop = '14px';
+    div.style.marginTop = '4px';
+    div.style.borderTop = '2px solid var(--accent)';
+    div.innerHTML = `<span>General Weighted Average</span><span style="color:var(--accent)">${gwa} — ${letter} (${remark})</span>`;
+    rows.appendChild(div);
+  }
+
+  // ── SCALE ─────────────────────────────────────────────────────
+  function renderScale() {
+    const list = document.getElementById('scaleList');
+    const system = document.getElementById('gradingSystem').value;
+    const scale = SCALES[system];
+    list.innerHTML = '';
+    scale.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'scale-row';
+      div.dataset.min = s.min;
+      div.dataset.max = s.max;
+      div.innerHTML = `
+        <span style="font-weight:600;color:${s.color}">${s.letter}</span>
+        <span>${s.remark}</span>
+        <span class="scale-range">${s.min}–${s.max}</span>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  function highlightScale(gwa) {
+    document.querySelectorAll('.scale-row').forEach(el => {
+      const min = parseFloat(el.dataset.min), max = parseFloat(el.dataset.max);
+      el.classList.toggle('active', gwa >= min && gwa <= max);
+    });
+  }
+
+  // ── EXPORT ────────────────────────────────────────────────────
+  function exportReport() {
+    const name   = document.getElementById('studentName').value || 'Student';
+    const id     = document.getElementById('studentId').value   || 'N/A';
+    const course = document.getElementById('course').value      || 'N/A';
+    const gwa    = document.getElementById('gwaDisplay').textContent;
+    const letter = document.getElementById('gradeLetter').textContent;
+    const remark = document.getElementById('gradeRemark').textContent;
+    const system = document.getElementById('gradingSystem').value;
+
+    let text = `MARKLY — GRADE REPORT\n`;
+    text += `Generated: ${new Date().toLocaleString()}\n`;
+    text += `${'─'.repeat(40)}\n`;
+    text += `Name   : ${name}\n`;
+    text += `ID     : ${id}\n`;
+    text += `Course : ${course}\n`;
+    text += `System : ${system}\n`;
+    text += `${'─'.repeat(40)}\n`;
+    text += `${'SUBJECT'.padEnd(24)} UNITS  GRADE\n`;
+    text += `${'─'.repeat(40)}\n`;
+    subjects.forEach(s => {
+      if (s.grade === '') return;
+      text += `${(s.name || 'Unnamed').padEnd(24)} ${String(s.units).padEnd(7)} ${parseFloat(s.grade).toFixed(2)}\n`;
+    });
+    text += `${'─'.repeat(40)}\n`;
+    text += `GWA: ${gwa}  (${letter} — ${remark})\n`;
+
+    const blob = new Blob([text], { type:'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${name.replace(/\s+/g,'_')}_GradeReport.txt`;
+    a.click(); URL.revokeObjectURL(url);
+    showToast('✓ Report exported!');
+  }
+
+  // ── CLEAR ─────────────────────────────────────────────────────
+  function clearAll() {
+    if (!confirm('Clear all subjects and grades?')) return;
+    subjects = [];
+    idCounter = 0;
+    renderRows();
+    recalculate();
+    document.getElementById('resultPanel').classList.remove('show');
+    showToast('✓ Cleared!');
+  }
+
+  // ── TOAST ─────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ── UTIL ──────────────────────────────────────────────────────
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Rerender scale when grading system changes
+  document.getElementById('gradingSystem').addEventListener('change', () => {
+    renderScale();
+    recalculate();
+    // update grade input placeholders
+    const system = document.getElementById('gradingSystem').value;
+    const ph = system === 'percentage' ? '0–100' : system === 'gpa' ? '0.0–4.0' : '1.0–5.0';
+    document.querySelectorAll('.sub-grade').forEach(el => el.placeholder = ph);
+  });
+
+  init();
+</script>
+</body>
+</html>
